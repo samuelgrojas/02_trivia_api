@@ -74,9 +74,23 @@ def create_app(test_config=None, database_path=None):
           abort(422)
 
   @app.route('/questions', methods=['POST'])
-  def add_question():
+  def handle_questions():
       data = request.get_json()
 
+      # Si el cuerpo contiene 'searchTerm', ejecutamos búsqueda
+      if 'searchTerm' in data:
+          search_term = data.get('searchTerm', '')
+          questions = Question.query.filter(Question.question.ilike(f'%{search_term}%')).all()
+          formatted_questions = [question.format() for question in questions]
+
+          return jsonify({
+              'success': True,
+              'questions': formatted_questions,
+              'total_questions': len(formatted_questions),
+              'current_category': None
+          })
+
+      # Si no contiene 'searchTerm', asumimos que es una creación de pregunta
       new_question = data.get('question', None)
       new_answer = data.get('answer', None)
       new_category = data.get('category', None)
@@ -100,21 +114,6 @@ def create_app(test_config=None, database_path=None):
           })
       except:
           abort(422)
-
-  @app.route('/questions/search', methods=['POST'])
-  def search_questions():
-      data = request.get_json()
-      search_term = data.get('searchTerm', '')
-
-      questions = Question.query.filter(Question.question.ilike(f'%{search_term}%')).all()
-      formatted_questions = [question.format() for question in questions]
-
-      return jsonify({
-          'success': True,
-          'questions': formatted_questions,
-          'total_questions': len(formatted_questions),
-          'current_category': None
-      })
 
   @app.route('/categories/<int:category_id>/questions', methods=['GET'])
   def get_questions_by_category(category_id):
